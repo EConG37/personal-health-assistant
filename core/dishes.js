@@ -18,8 +18,11 @@ function dishExclusionReason(dish, profile = {}) {
     const food = FOOD_BY_ID.get(id);
     if (food) { const reason = exclusionReason(food, profile); if (reason) return reason; }
   }
-  // Animal dishes for the uric goal must also appear in the gout guide.
-  if ((profile.goals || []).includes('uric') && dish.containsAnimalMeat && !dish.relatedSources.some(id => GUIDE_SOURCES[id].goal === 'uric')) return '当前尿酸目标下暂无对应指南菜品';
+  // Animal dishes for the uric goal must follow strict mode or appear in the gout guide.
+  if ((profile.goals || []).includes('uric') && dish.containsAnimalMeat) {
+    if (profile.strictUric) return '已按「降尿酸（严格）」自动剔除：暂不选用畜禽鱼虾肉类';
+    if (!dish.relatedSources.some(id => GUIDE_SOURCES[id].goal === 'uric')) return '当前尿酸目标下暂无对应指南菜品';
+  }
   return '';
 }
 

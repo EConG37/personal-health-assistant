@@ -35,7 +35,7 @@ function defaultState() {
       notifyMode: 'silent', // silent=只换托盘图标；notify=升级到系统通知
       onboarded: false,
       onboardingVersion: 0,
-      goals: ['uric'], favoriteFoods: [], dislikedFoods: [], allergies: [], conditions: [],
+      goals: ['uric'], strictUric: false, favoriteFoods: [], dislikedFoods: [], allergies: [], conditions: [],
       diet: 'omnivore', mealSource: 'mixed', cooking: 'mixed', clinicianNote: ''
     },
     days: {},

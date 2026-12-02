@@ -1,4 +1,5 @@
 const { FOODS } = require('./foods');
+const { goalFoodExclusion } = require('./goal-rules');
 
 const GOALS = [
   { id: 'uric', name: '降尿酸', condition: '高尿酸 · 痛风', mark: 'UA', detail: '限制动物高嘌呤、酒精和含糖饮料，合理饮水。' },
@@ -36,6 +37,8 @@ function exclusionReason(f, p = {}) {
   const tags = foodTags(f);
   const allergy = (p.allergies || []).find(x => tags.includes(x));
   if (allergy) return `已排除：${ALLERGIES.find(a => a.id === allergy)?.name}过敏`;
+  const goalHit = goalFoodExclusion(f.id, p);
+  if (goalHit) return `已按「${goalHit.goalName}」自动剔除：${goalHit.reason}`;
   if ((p.dislikedFoods || []).includes(f.id) || (f.id === 'egg_white' && (p.dislikedFoods || []).includes('egg'))) return '已排除：不喜欢';
   if (p.diet === 'vegetarian' && ['畜肉', '禽肉', '水产', '内脏', '加工'].includes(f.cat)) return '已排除：蛋奶素偏好';
   if (p.diet === 'vegan' && (['畜肉', '禽肉', '水产', '内脏', '加工'].includes(f.cat) || tags.includes('egg') || tags.includes('milk'))) return '已排除：纯素偏好';
@@ -69,6 +72,7 @@ function validateProfile(patch, previous = {}) {
     out[k] = patch[k];
   }
   if ('remindGapMin' in patch) { if (![45,60,90,120].includes(patch.remindGapMin)) throw new Error('提醒间隔无效'); out.remindGapMin=patch.remindGapMin; }
+  if ('strictUric' in patch) { if (typeof patch.strictUric !== 'boolean') throw new Error('设置选项无效'); out.strictUric = patch.strictUric; }
   if ('clinicianNote' in patch) { if(typeof patch.clinicianNote!=='string' || patch.clinicianNote.length>500) throw new Error('医嘱备注最多 500 字'); out.clinicianNote=patch.clinicianNote; }
   if ('onboardingVersion' in patch) { if (patch.onboardingVersion !== 2) throw new Error('引导版本无效'); out.onboardingVersion=2; out.onboarded=true; }
   const merged = {...previous,...out};

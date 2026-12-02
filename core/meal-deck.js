@@ -4,10 +4,11 @@ const {todayKey}=require('./store');
 const {needsClinicalPlan,GOALS,ALLERGIES}=require('./profile');
 const {FOODS}=require('./foods');
 const {DISH_BY_ID,GUIDE_VERSION,dishExclusionReason,recipeItem}=require('./dishes');
+const {GOAL_RULES_VERSION,goalTakeawayAvoidances}=require('./goal-rules');
 const SLOTS={breakfast:'早餐',lunch:'午餐',dinner:'晚餐'};
 const MEITUAN_ENTRY='https://xmei.meituan.com/';
 const digest=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0,16);
-function foodProfileKey(p={}){return digest({version:GUIDE_VERSION,goals:p.goals,allergies:p.allergies,disliked:p.dislikedFoods,favorites:p.favoriteFoods,diet:p.diet,conditions:p.conditions,cooking:p.cooking,mealSource:p.mealSource});}
+function foodProfileKey(p={}){return digest({version:GUIDE_VERSION,goalRules:GOAL_RULES_VERSION,goals:p.goals,strictUric:!!p.strictUric,allergies:p.allergies,disliked:p.dislikedFoods,favorites:p.favoriteFoods,diet:p.diet,conditions:p.conditions,cooking:p.cooking,mealSource:p.mealSource});}
 function validChoice(choice,profile){
  return choice?.mode===GUIDE_VERSION && choice.profileKey===foodProfileKey(profile) &&
   !!choice.items?.length && !needsClinicalPlan(profile) &&
@@ -50,10 +51,12 @@ function takeawayBrief({profile,day,slots,location='',budget=35,notes=''}){
  const allergies=(profile.allergies||[]).map(id=>ALLERGIES.find(a=>a.id===id)?.name).filter(Boolean);
  const dislikes=(profile.dislikedFoods||[]).map(id=>FOODS.find(f=>f.id===id)?.name).filter(Boolean);
  const needs=GOALS.filter(g=>(profile.goals||['uric']).includes(g.id)).map(g=>g.detail);
+ const goalAvoids=goalTakeawayAvoidances(profile);
  return '请帮我找附近适合以下需求的外卖，先给我 2–3 家店铺和可替换菜品，不要直接付款。\n'+
  (location.trim()?'查找位置：'+location.trim()+'（请先确认配送范围和地址）。':'请使用我在美团确认的当前位置和配送地址。')+
  '\n每餐预算 '+budget+' 元，包含包装费和配送费；先核实总价、配送时间与优惠。\n\n我已选的搭配：\n'+all+
  '\n\n饮食要求：'+needs.join(' ')+'\n'+
+ (goalAvoids.length?'目标禁忌（自动避开）：'+goalAvoids.join('；')+'。\n':'')+
  (profile.diet==='vegan'?'纯素，不含蛋奶和动物食材。':profile.diet==='vegetarian'?'蛋奶素，不含肉、鱼虾贝类。':'')+
  (allergies.length?'过敏原：'+allergies.join('、')+'。必须向商家核对完整配料与交叉接触；无法确认就排除。':'食物过敏情况尚需我确认，不要自行假定无过敏。')+
  '\n'+(dislikes.length?'不要加入：'+dislikes.join('、')+'。':'')+

@@ -22,6 +22,7 @@ const {stepReminder,motionEnabled}=require('../core/reminders');
 const {attachPanelLifecycle}=require('./panel-lifecycle');
 const { FOODS } = require('../core/foods');
 const { GOALS, ALLERGIES, CONDITIONS } = require('../core/profile');
+const { GOAL_FOOD_RULES, STRICT_URIC_EXCLUDE } = require('../core/goal-rules');
 const { FeishuSync } = require('../core/sync');
 const { CredentialVault,FeishuAppTransport,parseBaseUrl }=require('../core/feishu-app');
 const { buildMealDeck,choiceSummary,activeChoices,takeawayBrief,MEITUAN_ENTRY,foodProfileKey,SLOTS }=require('../core/meal-deck');
@@ -260,7 +261,7 @@ function buildState() {
     intake,
     weight: wCheck,
     verdict: dailyVerdict({ waterStatus: status, intake, weight: wCheck, goals:store.profile.goals }),
-    catalog: { goals:GOALS, allergies:ALLERGIES, conditions:CONDITIONS, foods:FOODS.map(f=>({id:f.id,name:f.name,cat:f.cat})) },
+    catalog: { goals:GOALS, allergies:ALLERGIES, conditions:CONDITIONS, foods:FOODS.map(f=>({id:f.id,name:f.name,cat:f.cat})), goalRules:GOAL_FOOD_RULES, strictUricExclude:STRICT_URIC_EXCLUDE },
     sync: sync ? sync.state() : {},
     mutedUntil,
     loginItem: app.getLoginItemSettings(loginOptions()).openAtLogin

@@ -15,7 +15,8 @@
   cloud:'<path d="M5 18a4 4 0 0 1-1-8 6 6 0 0 1 12-2 5 5 0 1 1 2 10H5Z"/><path d="m8 13 3 3 5-6"/>',
   scale:'<path d="M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2Z"/><path d="M8 8a5 5 0 0 1 8 0l-4 4Z"/>',
   bell:'<path d="M5 10a7 7 0 0 1 14 0v6l2 2H3l2-2Zm5 11h4"/>',
-  spark:'<path d="M12 2c1 7 3 9 10 10-7 1-9 3-10 10-1-7-3-9-10-10 7-1 9-3 10-10Z"/>'
+  spark:'<path d="M12 2c1 7 3 9 10 10-7 1-9 3-10 10-1-7-3-9-10-10 7-1 9-3 10-10Z"/>',
+  alert:'<circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.5" r=".8" fill="currentColor" stroke="none"/>'
  };
  const icon=(name,cls='')=>`<svg class="ui-icon ${cls}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]||paths.cloche}</svg>`;
  function ingredient(item,cls=''){

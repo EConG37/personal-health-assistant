@@ -5,6 +5,8 @@ const {buildDayPlan}=require('../core/recommend');
 const {buildMealDeck,activeChoices,takeawayBrief}=require('../core/meal-deck');
 const {Store}=require('../core/store');
 const {FOODS}=require('../core/foods');
+const {exclusionReason,validateProfile}=require('../core/profile');
+const {GOAL_FOOD_RULES,STRICT_URIC_EXCLUDE,excludedFoodMap}=require('../core/goal-rules');
 const evidence=require('../docs/guide-dishes/catalog-evidence.json').evidence;
 const candidates=require('../docs/guide-dishes/extracted-candidates.json');
 const profile={goals:['uric'],allergies:[],favoriteFoods:[],dislikedFoods:[],diet:'omnivore',conditions:[],cooking:'mixed',mealSource:'mixed'};
@@ -83,5 +85,45 @@ check('空候选和急性痛风不会套用一般菜单',()=>{
 check('菜品原文只允许已登记的卫健委地址',()=>{
  for(const s of Object.values(GUIDE_SOURCES))assert(sourceUrlAllowed(s.url));
  for(const url of ['https://www.nhc.gov.cn.evil.test/','file:///C:/Windows','javascript:alert(1)','https://www.nhc.gov.cn/unknown','https://user@www.nhc.gov.cn/'])assert.equal(sourceUrlAllowed(url),false);
+});
+check('六大慢病目标自动剔除风险食材，无需手动勾选不喜欢',()=>{
+ const foodIds=new Set(FOODS.map(f=>f.id));
+ for(const [goal,rule]of Object.entries(GOAL_FOOD_RULES)){
+  for(const id of Object.keys(rule.exclude))assert(foodIds.has(id),`${goal} exclude ${id}`);
+  for(const id of rule.limit)assert(foodIds.has(id),`${goal} limit ${id}`);
+ }
+ for(const id of Object.keys(STRICT_URIC_EXCLUDE))assert(foodIds.has(id),`strictUric ${id}`);
+ const byId=Object.fromEntries(FOODS.map(f=>[f.id,f]));
+ assert(exclusionReason(byId.liver_pork,{goals:['uric']}).includes('降尿酸'));
+ assert(exclusionReason(byId.beer,{goals:['uric']}).includes('降尿酸'));
+ assert(exclusionReason(byId.sugary_drink,{goals:['uric']}).includes('降尿酸'));
+ assert.equal(exclusionReason(byId.pork_lean,{goals:['uric'],strictUric:false}),'');
+ assert(exclusionReason(byId.pork_lean,{goals:['uric'],strictUric:true}).includes('严格'));
+ assert(exclusionReason(byId.grape,{goals:['glucose']}).includes('稳血糖'));
+ assert(exclusionReason(byId.congee_rice,{goals:['glucose']}).includes('稳血糖'));
+ assert(exclusionReason(byId.cheese,{goals:['pressure']}).includes('控血压'));
+ assert(exclusionReason(byId.liver_pork,{goals:['lipids']}).includes('调血脂'));
+ assert(exclusionReason(byId.honey,{goals:['weight']}).includes('管理体重'));
+ assert(exclusionReason(byId.liquor,{goals:['liver']}).includes('改善脂肪肝'));
+ assert.equal(Object.keys(excludedFoodMap({goals:['general']})).length,0);
+ assert.throws(()=>validateProfile({strictUric:'yes'},profile));
+});
+check('降尿酸严格模式与六病叠加仍可稳定生成九张安全牌且联动外卖忌口',()=>{
+ const strictProfile={...profile,goals:['uric'],strictUric:true};
+ for(const slot of ['breakfast','lunch','dinner']){
+  const deck=buildMealDeck({profile:strictProfile,slot,date:'2026-11-01'});
+  assert.equal(deck.cards.length,9,slot);
+  for(const c of deck.cards)for(const i of c.items)assert.equal(DISH_BY_ID.get(i.recipeId).containsAnimalMeat,false,i.name);
+ }
+ const allSix={...profile,goals:['uric','glucose','pressure','lipids','weight','liver'],strictUric:true};
+ for(const slot of ['breakfast','lunch','dinner']){
+  const deck=buildMealDeck({profile:allSix,slot,date:'2026-11-01'});
+  assert.equal(deck.cards.length,9,'allSix '+slot);
+  for(const c of deck.cards)for(const i of c.items)assert.equal(dishExclusionReason(DISH_BY_ID.get(i.recipeId),allSix),'');
+ }
+ const card=buildMealDeck({profile:strictProfile,slot:'lunch',date:'2026-11-01'}).cards[0];
+ const brief=takeawayBrief({profile:strictProfile,day:{mealChoices:{lunch:card}},slots:['lunch'],budget:35});
+ assert(brief.includes('目标禁忌（自动避开）'));
+ assert(brief.includes('严格降尿酸'));
 });
 console.log('Guide dishes PASS: '+count+' groups.');
